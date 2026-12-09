@@ -86,5 +86,3 @@ test("server-sent event stream replays telemetry and accepts a cursor", async ()
   });
 });
 
-
-\n

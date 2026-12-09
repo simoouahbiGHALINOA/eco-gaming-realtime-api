@@ -151,5 +151,3 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   createGamingRealtimeServer().listen(port, host, () => console.log(`eco-gaming-realtime-api listening on http://${host}:${port}`));
 }
 
-
-\n
