@@ -1,48 +1,33 @@
-# eco-gaming-realtime-api
+﻿# eco-gaming-realtime-api
 
-A typed realtime HTTP API with in-memory persistence, request validation, and health reporting.
+A strict TypeScript HTTP service for game sessions and live telemetry, with bounded in-memory retention, cursor pagination, and Server-Sent Events (SSE).
 
-## Domain
+## Run and validate
 
-This repository implements a concrete game operations design around sessions and game-event records.
-
-## Architecture
-
-- Domain-specific entity validation
-- Atomic JSON persistence with startup recovery
-- Immutable audit history
-- REST-style HTTP endpoints
-- Dependency-free runtime
-- Focused unit/integration tests
-- GitHub Actions CI
-
-## API
-
-Start with:
+Requires Node.js 22 or newer.
 
 ```powershell
 npm ci
+npm run lint
+npm run check
+npm test
+npm run build
 npm start
 ```
 
-- `GET /health`
-- `GET /sessions`
-- `POST /sessions`
+The service listens on `127.0.0.1:4173` by default. Override with `PORT` and `HOST`.
 
-Example:
+## HTTP API
 
-```powershell
-curl.exe -H "Content-Type: application/json" -d "{\"id\":\"demo-1\",\"status\":\"active\"}" http://127.0.0.1:4173/sessions
-```
+- `GET /health` — service health.
+- `POST /sessions` — create `{ "id", "mapId", "players": ["player-id"] }`; `players` contains 1–64 unique participants.
+- `GET /sessions?after=0&limit=50` — cursor-paginated sessions (maximum page size 100).
+- `POST /sessions/{id}/telemetry` — ingest `{ "events": [{ "id", "playerId", "kind", "occurredAt?", "data" }] }`; kinds are `movement`, `score`, `action`, and `state`.
+- `GET /events?after=0&limit=50` — cursor-paginated telemetry.
+- `GET /events/stream?after=0` — SSE replay followed by live telemetry frames. Each frame has its monotonically increasing cursor in the SSE `id` field; reconnect with `Last-Event-ID` copied to `after`.
 
-## Tests
+## Bounds and runtime model
 
-```powershell
-npm ci
-npm test
-npm run check
-```
+Request bodies are capped at 64 KiB, event batches at 100, event data at 2 KiB, sessions at 1,000, telemetry retention at 5,000 events, and concurrent SSE clients at 50. Oldest events are evicted; cursors older than retained telemetry are rejected with HTTP 410. Event IDs are unique within retained history. Process-local state is reset on restart; use a durable, shared store for production multi-instance deployments.
 
-## Scope
-
-This is a complete standalone starter with real validation and persistence. It is not a hosted SaaS deployment, and external identity, scaling, and operator integrations are intentionally not included.
+See [architecture](docs/architecture.md) and the [project site](docs/index.html).
