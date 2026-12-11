@@ -1,6 +1,7 @@
 ﻿import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+import { withPlatform } from "./platform.js";
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_SESSIONS = 1_000;
@@ -71,7 +72,7 @@ export function createGamingRealtimeServer(): Server {
     const frame = `id: ${event.cursor}\nevent: telemetry\ndata: ${JSON.stringify(event)}\n\n`;
     for (const subscriber of subscribers) if (!subscriber.write(frame)) subscriber.destroy();
   };
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url ?? "/", "http://localhost");
       if (request.method === "GET" && url.pathname === "/health") return send(response, 200, { status: "ok", service: "eco-gaming-realtime-api" });
@@ -144,6 +145,7 @@ export function createGamingRealtimeServer(): Server {
       return send(response, status, { error: error instanceof Error ? error.message : "internal server error" });
     }
   });
+  return withPlatform(server, "eco-gaming-realtime-api");
 }
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   const port = Number(process.env.PORT ?? 4173);
